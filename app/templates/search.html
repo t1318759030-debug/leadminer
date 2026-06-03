@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}搜索企业 - LeadMiner{% endblock %}
+{% block page_title %}搜索企业{% endblock %}
+
+{% block top_actions %}
+<button class="btn-ghost btn-sm" onclick="exportResults()"><i class="bi bi-download"></i> 导出结果</button>
+{% endblock %}
+
+{% block content %}
+<!-- Search Panel -->
+<div class="search-panel">
+    <form id="searchForm" onsubmit="handleSearch(event)" autocomplete="off">
+        <div class="form-row">
+            <div class="form-group" style="flex:2;position:relative">
+                <label class="form-label" for="keywords">搜索关键词</label>
+                <textarea class="form-input" id="keywords" rows="1"
+                    placeholder="输入企业关键词，如：上海软件开发公司&#10;多关键词用逗号或换行分隔"
+                    style="min-height:42px;resize:none"
+                    oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px';showHistorySuggestions()"
+                    onfocus="showHistorySuggestions()"
+                    autocomplete="off"></textarea>
+                <!-- 搜索历史下拉建议 -->
+                <div id="historyDropdown" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:60;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);box-shadow:var(--shadow-lg);max-height:240px;overflow-y:auto;margin-top:4px"></div>
+            </div>
+            <div class="form-group" style="flex:0.8">
+                <label class="form-label" for="location">地区</label>
+                <input type="text" class="form-input" id="location" placeholder="如：上海" autocomplete="off">
+            </div>
+            <div class="form-group-narrow">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn-p" id="searchBtn" style="height:40px">
+                    <i class="bi bi-search"></i> 搜索
+                </button>
+            </div>
+        </div>
+
+        <!-- Advanced Options (collapsed by default) -->
+        <div id="advancedOptions" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--c-border-light)">
+            <div class="form-row">
+                <div class="form-group" style="flex:0.8">
+                    <label class="form-label">行业</label>
+                    <input type="text" class="form-input" id="industry" placeholder="如：科技">
+                </div>
+                <div class="form-group-narrow" style="width:80px">
+                    <label class="form-label">数量</label>
+                    <select class="form-input" id="limitSelect">
+                        <option value="10">10 条</option>
+                        <option value="20" selected>20 条</option>
+                        <option value="50">50 条</option>
+                        <option value="100">100 条</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top:12px">
+                <label class="form-label">搜索平台</label>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+                    <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                        <input type="checkbox" name="platform" value="sogou" checked> 搜狗
+                    </label>
+                    <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                        <input type="checkbox" name="platform" value="360" checked> 360
+                    </label>
+                    <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                        <input type="checkbox" name="platform" value="bing" checked> 必应
+                    </label>
+                    <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                        <input type="checkbox" name="platform" value="aiqicha" checked> 爱企查
+                    </label>
+                    <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                        <input type="checkbox" name="platform" value="gsxt"> 工商系统
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:10px">
+            <button type="button" class="btn-ghost btn-sm" onclick="toggleAdvanced()" id="advToggleBtn">
+                <i class="bi bi-chevron-down" id="advToggleIcon"></i> <span id="advToggleText">高级选项</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Search Status -->
+<div id="searchStatus" style="display:none;margin-bottom:16px">
+    <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--c-primary-light);border-radius:var(--r-lg);border:1px solid rgba(91,95,199,0.12)">
+        <span class="spin spin-dark"></span>
+        <div>
+            <div id="statusText" style="font-size:0.85rem;font-weight:600;color:var(--c-primary)">正在搜索多个平台...</div>
+            <div style="font-size:0.72rem;color:var(--c-text-muted);margin-top:2px">搜狗 + 360 + 必应 + 爱企查 + 工商系统</div>
+        </div>
+    </div>
+</div>
+
+<!-- 骨架屏加载状态 -->
+<div id="skeletonLoader" style="display:none;margin-bottom:16px">
+    <div style="display:grid;gap:10px">
+        <div class="skeleton-card" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:16px 20px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <div style="width:45%;height:16px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out infinite"></div>
+                <div style="width:60px;height:20px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.1s infinite"></div>
+            </div>
+            <div style="display:flex;gap:16px;margin-bottom:8px">
+                <div style="width:80px;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.2s infinite"></div>
+                <div style="width:120px;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.3s infinite"></div>
+                <div style="width:60px;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.4s infinite"></div>
+            </div>
+            <div style="width:90%;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.5s infinite"></div>
+        </div>
+        <div class="skeleton-card" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:16px 20px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <div style="width:35%;height:16px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.15s infinite"></div>
+                <div style="width:60px;height:20px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.25s infinite"></div>
+            </div>
+            <div style="display:flex;gap:16px;margin-bottom:8px">
+                <div style="width:100px;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.35s infinite"></div>
+                <div style="width:70px;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.45s infinite"></div>
+            </div>
+            <div style="width:75%;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.55s infinite"></div>
+        </div>
+        <div class="skeleton-card" style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);padding:16px 20px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <div style="width:50%;height:16px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.3s infinite"></div>
+                <div style="width:60px;height:20px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.4s infinite"></div>
+            </div>
+            <div style="display:flex;gap:16px">
+                <div style="width:90px;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.5s infinite"></div>
+                <div style="width:110px;height:12px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.6s infinite"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/search.css') }}">
+
+<!-- Stats Bar -->
+<div id="statsBar" style="display:none;margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="tag tag-blue" id="statTotal"></span>
+            <span class="tag tag-gray" id="statPlatforms"></span>
+            <span class="tag tag-green" id="statPhones" style="display:none"></span>
+        </div>
+        <div style="display:flex;gap:6px">
+            <button class="btn-ghost btn-sm" onclick="sortResults('name')"><i class="bi bi-sort-alpha-down"></i> 名称</button>
+            <button class="btn-ghost btn-sm" onclick="sortResults('hasPhone')"><i class="bi bi-telephone"></i> 有电话</button>
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+<!-- Filter Bar -->
+<div id="filterBar" style="display:none;margin-bottom:16px">
+    <div class="card card-padding" style="padding:12px 18px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span style="font-size:0.78rem;font-weight:600;color:var(--c-text-secondary)">筛选：</span>
+            <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="filterHasPhone" onchange="applyFilters()"> 有电话
+            </label>
+            <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="filterHasEmail" onchange="applyFilters()"> 有邮箱
+            </label>
+            <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer">
+                <input type="checkbox" id="filterActive" onchange="applyFilters()"> 存续/在业
+            </label>
+            <span id="filterCount" style="font-size:0.72rem;color:var(--c-text-muted)"></span>
+            <button class="btn-ghost btn-sm" onclick="clearFilters()" style="margin-left:auto"><i class="bi bi-x-circle"></i> 清除筛选</button>
+        </div>
+    </div>
+</div>
+<div id="results">
+    <div class="empty">
+        <div class="empty-icon"><i class="bi bi-search"></i></div>
+        <p>输入关键词开始搜索目标客户</p>
+        <small>支持搜狗、360、必应、爱企查、国家工商等多平台并发搜索</small>
+    </div>
+</div>
+
+<!-- 分页控件 -->
+<div id="pagination" style="display:none;margin-top:16px">
+    <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">
+        <button class="btn-ghost btn-sm" id="prevPageBtn" onclick="goToPage(currentPage-1)" disabled>
+            <i class="bi bi-chevron-left"></i> 上一页
+        </button>
+        <span id="pageInfo" style="font-size:0.82rem;color:var(--c-text-secondary);padding:0 12px"></span>
+        <button class="btn-ghost btn-sm" id="nextPageBtn" onclick="goToPage(currentPage+1)" disabled>
+            下一页 <i class="bi bi-chevron-right"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal-box" style="max-width:720px">
+        <div class="modal-head">
+            <h3 id="modalTitle">企业详情</h3>
+            <button class="modal-close" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-foot">
+            <button class="btn-ghost" onclick="closeModal()">关闭</button>
+            <button class="btn-ghost" onclick="copyCompanyInfo()"><i class="bi bi-clipboard"></i> 复制信息</button>
+            <button class="btn-p" onclick="addToLeads()"><i class="bi bi-plus-circle"></i> 加入线索</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/search.js') }}"></script>
+{% endblock %}

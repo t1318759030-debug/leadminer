@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}数据看板 - LeadMiner{% endblock %}
+{% block page_title %}数据看板{% endblock %}
+
+{% block top_actions %}
+<button class="btn-ghost btn-sm" onclick="loadDashboard()"><i class="bi bi-arrow-clockwise"></i> 刷新</button>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stat-grid">
+    <div class="stat">
+        <div class="stat-header">
+            <div class="stat-icon blue"><i class="bi bi-building"></i></div>
+        </div>
+        <div class="stat-num" id="s-companies"><div class="skeleton-text" style="width:60px;height:28px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out infinite"></div></div>
+        <div class="stat-label">企业总数</div>
+    </div>
+    <div class="stat">
+        <div class="stat-header">
+            <div class="stat-icon green"><i class="bi bi-people"></i></div>
+        </div>
+        <div class="stat-num" id="s-contacts"><div class="skeleton-text" style="width:50px;height:28px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.1s infinite"></div></div>
+        <div class="stat-label">联系人</div>
+    </div>
+    <div class="stat">
+        <div class="stat-header">
+            <div class="stat-icon orange"><i class="bi bi-kanban"></i></div>
+        </div>
+        <div class="stat-num" id="s-leads"><div class="skeleton-text" style="width:45px;height:28px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.2s infinite"></div></div>
+        <div class="stat-label">活跃线索</div>
+    </div>
+    <div class="stat">
+        <div class="stat-header">
+            <div class="stat-icon info"><i class="bi bi-search"></i></div>
+        </div>
+        <div class="stat-num" id="s-searches"><div class="skeleton-text" style="width:40px;height:28px;background:var(--c-divider);border-radius:4px;animation:pulse 1.5s ease-in-out 0.3s infinite"></div></div>
+        <div class="stat-label">搜索次数</div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px" class="chart-grid">
+    <!-- Stage Distribution -->
+    <div class="card card-padding">
+        <div class="card-title">线索阶段分布</div>
+        <div id="stageChart"></div>
+    </div>
+
+    <!-- Recent Searches -->
+    <div class="card card-padding">
+        <div class="card-title">最近搜索</div>
+        <div id="recentSearches"></div>
+    </div>
+</div>
+
+<!-- Chart Row -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px" class="chart-grid">
+    <!-- Search Trend -->
+    <div class="card card-padding">
+        <div class="card-title">搜索趋势（30天）</div>
+        <canvas id="trendChart" style="max-height:280px"></canvas>
+    </div>
+
+    <!-- Industry Distribution -->
+    <div class="card card-padding">
+        <div class="card-title">行业分布 Top10</div>
+        <canvas id="industryChart" style="max-height:280px"></canvas>
+    </div>
+</div>
+
+<!-- Funnel -->
+<div class="card card-padding" style="margin-bottom:20px">
+    <div class="card-title">转化漏斗</div>
+    <div id="funnelChart"></div>
+</div>
+
+<!-- Recent Companies -->
+<div class="card" style="overflow:hidden">
+    <div class="card-padding" style="padding-bottom:8px">
+        <div class="card-title" style="margin-bottom:0">最近收录企业</div>
+    </div>
+    <div id="recentCompanies"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
